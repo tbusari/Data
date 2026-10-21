@@ -8,3 +8,5 @@ paper/revised/*.blg
 paper/revised/*.out
 paper/revised/*.synctex.gz
 results/run.log
+hardware/rtl/build/*.json
+hardware/rtl/build/*.log

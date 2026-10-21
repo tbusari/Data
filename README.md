@@ -17,6 +17,7 @@ security layer the rewrite proposes.
 | `pcmsec/` | Python reference implementation (Ascon-AEAD128 per NIST SP 800-232, frame model, encryptor/decryptor, configuration hash, counter check, link budget, simulator) |
 | `tests/` | pytest suite, including the 1089 official Ascon known-answer vectors |
 | `results/` | Simulation outputs quoted in the revised manuscript (`tools/run_simulations.sh` regenerates them) |
+| `hardware/` | Vendor survey, the encryptor as synthesisable RTL (Amaranth, verified against `pcmsec`, iCE40 numbers), and the carrier board as code (KiCad netlist, stack-up, board skeleton, BOM) |
 
 ## Quick start
 
@@ -38,10 +39,20 @@ figure. No TeX distribution was available in the review environment, so the sour
 checked for brace and environment balance (`tools/check_tex.py`) but not compiled; expect
 to resolve minor spacing issues on first build.
 
+## Hardware
+
+`hardware/VENDOR_SURVEY.md` records what can be bought (a Curtiss-Wright MESP-100-2 does
+this job as a product) and what cannot (a small FPGA module with RS-422 I/O). `hardware/rtl`
+holds the encryptor as RTL, simulated bit-exact against the Python reference and
+decrypted by the ground software; `hardware/pcb` holds the carrier board as code. See
+`hardware/README.md`.
+
 ## Status of the security layer
 
 Software-verified: algorithm correctness against official test vectors, round-trip
 exactness, rejection of forged/tampered/replayed frames, continuity across dropouts
 including a 16-bit counter wrap, detection of ground-side layout skew, overhead and
-transition-density figures. Not yet built: the FPGA/MCU encryptor between the BCU/101 and
-the nanoTX, and the TMoIP re-emission path on the ground PC.
+transition-density figures. RTL for the encryptor
+exists and is simulated against the reference (`hardware/rtl`); the carrier board has a
+netlist, stack-up and board skeleton but no layout; the TMoIP re-emission path on the
+ground PC is not yet written.

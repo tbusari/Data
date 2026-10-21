@@ -205,6 +205,9 @@ condemned them. Per-frame authentication is both the stronger property and the c
 in delivered data whenever the link is near threshold; profile B is defensible only on a
 link with margin to spare, which is the one case where its 2 % saving matters least.
 
-Not demonstrated: the FPGA/MCU encryptor itself, its timing closure at 3.2768 Mb/s, and the
-LS-28 TMoIP re-emission path. These are the next build items and are labelled as such in
-the manuscript.
+The encryptor itself now exists as RTL (`hardware/rtl`): an Amaranth design whose serial
+output is bit-exact against `pcmsec.secure.Encryptor` and decrypts with
+`pcmsec.secure.Decryptor`, synthesised for a Lattice iCE40UP5K with the open toolchain
+(62 % of the device, 24 MHz system clock; see `hardware/rtl/synth_report.md`). Not
+demonstrated: the device on real I/O, the key-fill host utility, the board layout, and the
+LS-28 TMoIP re-emission path.
