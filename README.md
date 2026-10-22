@@ -56,3 +56,20 @@ transition-density figures. RTL for the encryptor
 exists and is simulated against the reference (`hardware/rtl`); the carrier board has a
 netlist, stack-up and board skeleton but no layout; the TMoIP re-emission path on the
 ground PC is not yet written.
+
+## Metamaterial molecule trap (`metatrap/`)
+
+An independent design study, unrelated to the telemetry paper: a slow-wave
+superconducting metasurface slot in which the guided wave's phase velocity
+c/191 makes the electric and magnetic couplings of CaF equal, so a single
+20.7 GHz field forms a combined AC Stark + AC Zeeman trap for the molecules in
+vacuum. `metatrap/DESIGN.md` has the physics, the unit-cell numbers and the
+performance table; `python -m metatrap.design` regenerates
+`metatrap/results/` (figures and `design.json`); `tests/test_metatrap.py`
+covers the dispersion solver, field normalisation and trap metrics.
+
+```bash
+pip install numpy scipy matplotlib pytest
+python -m pytest -q tests/test_metatrap.py
+python -m metatrap.design
+```
