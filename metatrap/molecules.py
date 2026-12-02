@@ -33,6 +33,7 @@ class Molecule:
     f_rot_hz: float             # N=0 -> N=1 transition frequency (~2B)
     g_factor: float = g_s       # electron-spin g-factor (2-Sigma, N=0)
     clebsch: float = 1.0 / math.sqrt(3.0)   # <1,M| cos(theta) |0,0> summed strength
+    mu_eff_muB: float | None = None   # override of the RWA magnetic transition moment, in mu_B
     notes: str = ""
 
     @property
@@ -51,6 +52,8 @@ class Molecule:
     @property
     def mu_eff(self) -> float:
         """Effective RWA magnetic transition moment of the spin flip, J/T."""
+        if self.mu_eff_muB is not None:
+            return self.mu_eff_muB * muB
         return self.g_factor * muB / 2.0
 
     @property
@@ -61,7 +64,10 @@ class Molecule:
     def zeeman_bias_field(self, f_spin_hz: float) -> float:
         """Static field B0 (tesla) that puts the spin-flip line at f_spin_hz."""
         from .constants import h
-        return h * f_spin_hz / (self.g_factor * muB)
+        # Larmor condition for the transition driven by mu_eff: hbar w_Z = g mu_B B0 with
+        # g the Lande factor of the manifold (2 mu_eff/mu_B for a spin-1/2 stretched flip).
+        g = 2.0 * self.mu_eff / muB if self.mu_eff_muB is not None else self.g_factor
+        return h * f_spin_hz / (g * muB)
 
 
 def critical_index(dipole_debye: float, mu_eff_in_muB: float = 1.0,
@@ -80,6 +86,12 @@ MOLECULES = {
                     notes="X2Sigma+, B=6.47 GHz"),
     "YO": Molecule("YO", 104.9, 4.52, 2 * 11.63e9,
                    notes="X2Sigma+, B=11.63 GHz"),
+    # OH X2Pi3/2, J=3/2 Lambda-doublet at 1.667 GHz. Two-level stand-in: d_eff = d M Omega/(J(J+1))
+    # = 0.6 d for the stretched state, mu_eff from g_J = 0.935 and the M=3/2 -> 1/2 moment
+    # g_J sqrt(J(J+1)-M(M+1))/2 = 0.81 mu_B. The Stark and Zeeman couplings act within the same
+    # J=3/2 manifold, so this is a scaling estimate only; a Floquet treatment is needed.
+    "OH": Molecule("OH", 17.01, 1.668, 1.667e9, g_factor=0.935, clebsch=0.6, mu_eff_muB=0.81,
+                   notes="X2Pi3/2 J=3/2 Lambda-doublet; Stark-decelerable, magnetically trappable; two-level scaling only"),
 }
 
 __all__ = ["Molecule", "MOLECULES", "critical_index"]
