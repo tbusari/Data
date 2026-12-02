@@ -56,7 +56,7 @@ class KineticInductorLimits:
     L_cell: float
     L_sq: float
     thickness: float
-    J_dep: float = 1e12          # A/m^2, depairing current density of the film
+    J_dep: float = 1e11          # A/m^2, depairing current density (measured 0.5-1.5e11 for NbTiN/NbN films)
     I_star_over_I_dep: float = 1.0   # nonlinearity current I* relative to I_dep
 
     @property

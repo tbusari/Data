@@ -223,3 +223,59 @@ class SlotGuide:
 
 
 __all__ = ["SeriesLCSheet", "SlotGuide", "SlotMode", "sheet_reactance_for_index"]
+
+
+@dataclass
+class CapacitiveSheet:
+    """Non-resonant capacitive sheet: two layers of overlapping superconducting
+    patches (side ~ pitch, offset by half a cell) separated by a thin dielectric.
+
+    Current along the sheet crosses one overlap capacitor per cell, so the sheet
+    capacitance per square is C_sq = eps0 eps_r a^2 / (4 d) for a square lattice
+    of pitch a and dielectric thickness d.  The reactance X_s = 1/(w C_sq) is set
+    by geometry alone (no resonance, no detuning tolerance, no kinetic
+    nonlinearity); the loss is the dielectric's, R = X_s tan(delta) + R_metal,
+    so the guided wave decays in 1/(4 pi tan delta) guided wavelengths.
+    """
+
+    pitch: float
+    dielectric_thickness: float
+    eps_r: float
+    tan_delta: float
+    R_metal: float = 0.0           # ohm per square, both metal layers together
+    metal_thickness: float = 300e-9
+    label: str = "Nb/dielectric/Nb overlapping-patch sheet"
+
+    @property
+    def C_sq(self) -> float:
+        from .constants import eps0
+        return eps0 * self.eps_r * self.pitch**2 / (4 * self.dielectric_thickness)
+
+    def Z(self, f):
+        w = 2 * np.pi * np.asarray(f, dtype=float)
+        X = 1.0 / (w * self.C_sq)
+        return self.R_metal + X * self.tan_delta + 1j * X
+
+    def X(self, f):
+        return np.imag(self.Z(f))
+
+    @property
+    def Q(self) -> float:
+        return 1.0 / self.tan_delta
+
+    @property
+    def f_res(self) -> float:
+        return math.inf
+
+    @classmethod
+    def design(cls, f_op: float, X_target: float, pitch: float, eps_r: float,
+               tan_delta: float, **kw) -> "CapacitiveSheet":
+        """Choose the dielectric thickness that gives X_s = X_target at f_op."""
+        from .constants import eps0
+        w = 2 * math.pi * f_op
+        C = 1.0 / (w * X_target)
+        d = eps0 * eps_r * pitch**2 / (4 * C)
+        return cls(pitch=pitch, dielectric_thickness=d, eps_r=eps_r, tan_delta=tan_delta, **kw)
+
+
+__all__.append("CapacitiveSheet")

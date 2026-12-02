@@ -67,15 +67,19 @@ class TrapDesign:
     standing: bool = True
     nz: int = 401
     nx: int = 241
+    sheet: object = None              # pre-built sheet (SeriesLCSheet or CapacitiveSheet); None: design for n*
 
     def __post_init__(self):
         if self.delta_E_2pi <= 0:
             raise ValueError("this trap is blue detuned: delta_E_2pi > 0 (molecules sit at the field minimum)")
         self.f_op = self.molecule.f_rot_hz + self.delta_E_2pi
         self.n_target = self.target_index or self.molecule.critical_index
-        X_target = sheet_reactance_for_index(self.n_target, self.slot_width, self.f_op)
-        self.sheet = SeriesLCSheet.design(self.f_op, X_target, L=self.L_cell,
-                                          Q=self.Q_cell, pitch=self.pitch)
+        if self.sheet is None:
+            X_target = sheet_reactance_for_index(self.n_target, self.slot_width, self.f_op)
+            self.sheet = SeriesLCSheet.design(self.f_op, X_target, L=self.L_cell,
+                                              Q=self.Q_cell, pitch=self.pitch)
+        else:
+            self.pitch = self.sheet.pitch
         self.guide = SlotGuide(self.sheet, self.slot_width)
         self.mode: SlotMode = self.guide.solve(self.f_op, parity=+1)
         if self.mode is None:
@@ -180,13 +184,18 @@ class TrapDesign:
             "delta_B_2pi_MHz": self.delta_B_2pi / 1e6,
             "critical_index": self.molecule.critical_index,
             "metasurface": {
+                "type": type(s).__name__,
                 "cell_pitch_um": self.pitch * 1e6,
-                "L_nH": s.L * 1e9, "C_fF": s.C * 1e15, "R_mohm": s.R * 1e3,
-                "Q_cell": s.Q, "f_res_GHz": s.f_res / 1e9,
                 "X_s_ohm": float(s.X(self.f_op)),
-                "dX_df_ohm_per_MHz": s.frequency_sensitivity(self.f_op) * 1e6,
-                "inductor_squares": s.inductor_squares,
-                "inductor_length_um": s.inductor_length * 1e6,
+                "R_s_ohm": float(np.real(s.Z(self.f_op))),
+                "Q_cell": s.Q,
+                **({"L_nH": s.L * 1e9, "C_fF": s.C * 1e15, "f_res_GHz": s.f_res / 1e9,
+                    "dX_df_ohm_per_MHz": s.frequency_sensitivity(self.f_op) * 1e6,
+                    "inductor_squares": s.inductor_squares,
+                    "inductor_length_um": s.inductor_length * 1e6}
+                   if hasattr(s, "L") else
+                   {"dielectric_nm": s.dielectric_thickness * 1e9, "eps_r": s.eps_r,
+                    "tan_delta": s.tan_delta, "C_sq_pF": s.C_sq * 1e12}),
             },
             "slot_width_um": self.slot_width * 1e6,
             "guide_width_mm": self.guide_width * 1e3,

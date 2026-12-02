@@ -8,7 +8,7 @@ import pytest
 from metatrap.constants import Z0, c, hbar, mu0, muB
 from metatrap.fields import (amplitude_for_power, energy_ratio_evanescent, guided_power_numeric,
                              guided_power_per_width, slot_mode_fields)
-from metatrap.metasurface import SeriesLCSheet, SlotGuide, sheet_reactance_for_index
+from metatrap.metasurface import CapacitiveSheet, SeriesLCSheet, SlotGuide, sheet_reactance_for_index
 from metatrap.molecules import MOLECULES, critical_index
 from metatrap.potentials import dressed_shift, stark_potential, zeeman_potential
 from metatrap.trap import TrapDesign, vacuum_comparison
@@ -248,3 +248,42 @@ def test_design_script_runs(tmp_path, monkeypatch):
     for name in ("design.json", "fig_dispersion.png", "fig_fields.png", "fig_potentials.png",
                  "fig_lattice.png", "fig_power.png", "fig_critical_index.png"):
         assert (tmp_path / name).exists()
+
+
+# ---------------------------------------------------------------- non-resonant patch sheet
+def test_capacitive_sheet_is_nonresonant_and_hits_reactance():
+    X_target = 4.0
+    sheet = CapacitiveSheet.design(F_OP, X_target, pitch=60e-6, eps_r=11.7, tan_delta=1e-5)
+    assert float(sheet.X(F_OP)) == pytest.approx(X_target, rel=1e-9)
+    assert math.isinf(sheet.f_res)                        # no resonance to detune from
+    assert sheet.Q == pytest.approx(1e5, rel=1e-9)        # Q = 1 / tan delta
+    # reactance of a pure capacitor falls as 1/f: a 1 % frequency shift moves X by ~1 %
+    assert float(sheet.X(F_OP * 1.01)) == pytest.approx(X_target / 1.01, rel=1e-9)
+    # parallel-plate overlap: C = eps0 eps_r a^2 / (4 d)
+    from metatrap.constants import eps0
+    d = sheet.dielectric_thickness
+    assert sheet.C_sq == pytest.approx(eps0 * 11.7 * (60e-6) ** 2 / (4 * d), rel=1e-12)
+
+
+def test_capacitive_sheet_slot_mode_matches_target_index():
+    n_target = 48.0
+    X = sheet_reactance_for_index(n_target, 150e-6, F_OP)
+    sheet = CapacitiveSheet.design(F_OP, X, pitch=60e-6, eps_r=11.7, tan_delta=1e-5)
+    mode = SlotGuide(sheet, 150e-6).solve(F_OP)
+    assert mode.n_eff == pytest.approx(n_target, rel=2e-3)
+    # dielectric-loss-limited attenuation length ~ lambda_g / (4 pi tan delta), to within a factor ~2
+    L_att = 1.0 / (2 * mode.alpha)
+    assert 0.3 < L_att / (mode.wavelength / (4 * math.pi * 1e-5)) < 3.0
+
+
+def test_trapdesign_accepts_prebuilt_sheet():
+    X = sheet_reactance_for_index(48.0, 150e-6, F_OP)
+    sheet = CapacitiveSheet.design(F_OP, X, pitch=60e-6, eps_r=11.7, tan_delta=1e-5)
+    d = TrapDesign(slot_width=150e-6, sheet=sheet, power_per_width=50.0, nz=31, nx=15)
+    assert d.pitch == pytest.approx(60e-6)
+    m = d.metrics()
+    assert 40 < m.n_eff < 55
+    # balanced detuning ratio: delta_B / delta_E = (n_eff / n*)^2
+    n_star = MOLECULES["CaF"].critical_index
+    assert d.delta_B_2pi / d.delta_E_2pi == pytest.approx((m.n_eff / n_star) ** 2, rel=1e-6)
+    assert m.depth_z_mK > 0
