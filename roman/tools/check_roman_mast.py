@@ -1,43 +1,80 @@
 #!/usr/bin/env python
-"""Report whether public Roman observation records exist in MAST yet.
+"""Report how far Roman data access in MAST has opened up.
 
-Usage:
-    python check_roman_mast.py            # count records, list them when few
-    python check_roman_mast.py --list N   # list up to N records
+Checks, in order of increasing depth (each may lag the previous):
+  1. Is ROMAN a mission collection in MAST?           (cheap)
+  2. How many ROMAN observation records exist?        (slow; --skip-count)
+  3. Does a known commissioning obs resolve products? (moderate)
+  4. Do downloads work yet — classic CAOM endpoint and the
+     per-mission API (MastMissions)?                  (tries a ~50 KB file)
 
-The CAOM count endpoint can be slow while the mission is new; the mission-list
-check is cheap and runs first so a hang is distinguishable from "not there".
+Status on 2026-12-03: steps 1-3 pass (604,699 records, products listed,
+dataRights PUBLIC) but step 4 is gated: classic endpoint 400, public S3
+bucket misses, missions API 401 even with a MAST token. Re-run after the
+2026-12-07 first-images release.
 """
 import argparse
 import sys
+import tempfile
 
-from astroquery.mast import Observations
+# A known commissioning observation (CAR 141: WFI Spectrophotometric Response)
+KNOWN_OBS = "r0100902005001006001_0003_wfi03_f158"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--list", type=int, default=20, metavar="N",
-                        help="list records when there are at most N (default 20)")
+    parser.add_argument("--skip-count", action="store_true",
+                        help="skip the slow full record count")
     args = parser.parse_args()
 
-    missions = Observations.list_missions()
-    roman_missions = [m for m in missions if "roman" in m.lower()]
-    print(f"MAST reachable; {len(missions)} missions listed.")
-    if not roman_missions:
-        print("ROMAN is not yet a mission collection in MAST.")
-        return 1
-    print(f"Roman mission collection(s): {roman_missions}")
+    from astroquery.mast import Observations
 
-    print("Counting public ROMAN observation records (can be slow)...")
-    n = Observations.query_criteria_count(obs_collection="ROMAN")
-    print(f"Roman observation records in MAST: {n}")
-    if 0 < n <= args.list:
-        table = Observations.query_criteria(obs_collection="ROMAN")
-        cols = [c for c in ("obs_id", "target_name", "instrument_name",
-                            "filters", "t_exptime", "dataRights")
-                if c in table.colnames]
-        table[cols].pprint(max_lines=-1, max_width=-1)
-    return 0
+    missions = Observations.list_missions()
+    roman = [m for m in missions if "roman" in m.lower()]
+    print(f"[1] MAST reachable; {len(missions)} missions. Roman: {roman or 'NOT PRESENT'}")
+    if not roman:
+        return 1
+
+    if not args.skip_count:
+        print("[2] Counting ROMAN records (can take minutes)...")
+        n = Observations.query_criteria_count(obs_collection="ROMAN")
+        print(f"[2] ROMAN observation records: {n}")
+
+    obs = Observations.query_criteria(obs_collection="ROMAN", obs_id=KNOWN_OBS)
+    if len(obs) == 0:
+        print(f"[3] Known obs {KNOWN_OBS} not found; metadata layout may have changed.")
+        return 1
+    prods = Observations.get_product_list(obs[0])
+    print(f"[3] {KNOWN_OBS}: {len(prods)} products, "
+          f"rights={set(str(r) for r in prods['dataRights'])}")
+    small = prods[[str(f).endswith("_wcs.asdf") for f in prods["productFilename"]]]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        print("[4a] Classic CAOM download endpoint...")
+        manifest = Observations.download_products(small, download_dir=tmp, flat=True)
+        status = str(manifest["Status"][0])
+        print(f"[4a] -> {status}")
+        classic_ok = status == "COMPLETE"
+
+    missions_ok = False
+    print("[4b] Per-mission API (MastMissions, the expected Roman path)...")
+    try:
+        from astroquery.mast import MastMissions
+        m = MastMissions(mission="roman")
+        res = m.query_criteria(fileSetName=KNOWN_OBS.rsplit("_", 2)[0], limit=1)
+        print(f"[4b] -> search OK, {len(res)} dataset row(s)")
+        missions_ok = True
+    except Exception as e:
+        print(f"[4b] -> {type(e).__name__}: {e}")
+
+    if classic_ok or missions_ok:
+        print("\nDOWNLOADS ARE OPEN. Start with L2 _cal.asdf products;"
+              " open with roman_datamodels.open().")
+        return 0
+    print("\nMetadata is public but downloads are still gated. Try again later"
+          " (expected to open at/after the 2026-12-07 release), or configure a"
+          " MAST token that carries Roman access.")
+    return 2
 
 
 if __name__ == "__main__":

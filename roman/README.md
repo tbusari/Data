@@ -21,8 +21,23 @@ Facts below were verified against NASA/STScI sources on 2026-12-03.
   archive. Calibrated Level 2 images are produced promptly after downlink
   ("prompt products") and served from MAST soon after observation.
   Docs: [The Roman Archive in MAST](https://roman-docs.stsci.edu/data-handbook/accessing-wfi-data/the-roman-archive-in-mast).
-  As of 2026-12-03, `ROMAN` already appears as a mission collection in the MAST
-  CAOM service (verified with `astroquery`; see `tools/check_roman_mast.py`).
+
+### State of the archive as of 2026-12-03 (verified live)
+
+- `ROMAN` is a mission collection in the MAST CAOM service, with **604,699
+  observation records** already registered — real commissioning observations
+  (CAR = Commissioning Activity Request, e.g. "CAR 141: WFI Spectrophotometric
+  Response"), WFI exposures from Oct–Nov 2026, calibration levels 1–3, all
+  marked `dataRights = PUBLIC`.
+- Per-observation product lists resolve too (e.g. `_uncal.asdf` ~470 MB,
+  `_cal.asdf` ~214 MB, `_wcs.asdf`, `_segm.asdf`, `_preview.png`).
+- **Downloads are not open yet.** The classic CAOM endpoint
+  (`/api/v0.1/Download/file`) rejects Roman URIs (400); the products are not
+  in the public STScI S3 bucket; and the per-mission search API
+  (`mast.stsci.edu/search/roman/api/v0.1/search`, i.e. `astroquery.mast.MastMissions(mission="roman")`)
+  answers 401 even with a MAST token configured. Expect downloads to open at
+  or after the Dec 7 release — or to require a token with Roman access rights.
+- `tools/check_roman_mast.py` re-checks all of this in one run.
 - **Roman Research Nexus (RRN)** — STScI's cloud platform with Roman software
   pre-installed (`romancal`, Pandeia ETC) and data co-located; the intended way
   to work at survey scale without downloading.
@@ -64,16 +79,18 @@ Real data isn't public yet, but format-identical simulations are:
    [IRSA overview](https://irsa.ipac.caltech.edu/data/theory/openuniverse2024/overview.html)
    · [paper (arXiv:2501.05632)](https://arxiv.org/abs/2501.05632) — cite if used.
 
-## Day-one checklist (when images/data drop)
+## Day-one checklist (when downloads open)
 
-1. Run `python tools/check_roman_mast.py` — reports whether public `ROMAN`
-   observation records exist in MAST and lists them when few.
-2. First images will appear on the Roman website / NASA image galleries before
-   archive products do; commissioning data may remain non-public.
-3. For real analysis, start from L2 prompt products in MAST; open with
-   `roman_datamodels.open()`; validate assumptions against an I-Sim practice
-   file first so the code is ready before the download.
-4. Consider requesting an RRN account for anything at survey scale.
+1. Run `python tools/check_roman_mast.py` — re-tests the mission listing, the
+   record count, a product listing, and whether download endpoints have opened.
+2. First images appear on the Roman website / NASA galleries before archive
+   products are downloadable; metadata is already queryable (see above).
+3. For real analysis, start from L2 `_cal.asdf` prompt products; open with
+   `roman_datamodels.open()`; the `MastMissions(mission="roman")` interface in
+   astroquery is the likely download path once the 401 gate lifts.
+4. Validate analysis code against an I-Sim practice file now so it's ready
+   before the first real download completes.
+5. Consider requesting a Roman Research Nexus account for survey-scale work.
 
 ## Environment note (cloud sessions)
 
