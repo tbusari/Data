@@ -1,5 +1,20 @@
 # Precedent, state of the art, and a data roadmap for a proposal
 
+> **Status (3 December 2026).** This is the first-pass survey, written from
+> abstracts and search results. It has been superseded by `RESEARCH_THRUST.md`,
+> which is based on full-text reading of about 200 papers and corrects three
+> statements made here: (1) the thin-film NbTiN cell technology of §1.4 and
+> stage 1b cannot carry the required sheet current or reach Q ≥ 10⁵ at 4 K; the
+> baseline is now a non-resonant Nb/a-Si:H/Nb patch sheet at n_eff ≈ 50 in a
+> 150 µm slot with ~50 mW/mm for 100 µK; (2) the suggestion in §2 that a
+> microwave trap with no optical field addresses the shielding limit is wrong
+> in the sense that matters: linearly polarised far-detuned dressing does not
+> shield collisions at all, and the trap is two-body limited; (3) the
+> precedent list is extended by the November 2026 optical E1 + M1 trapping
+> proposal (arXiv:2611.14607), the Aubin-group AC Zeeman traps, and the
+> Bliokh transverse-spin papers, which confirm the slot-mode field structure.
+> Where the two documents differ, `RESEARCH_THRUST.md` is authoritative.
+
 Companion to `DESIGN.md`. Section 1 lists what has already been done, strand
 by strand, and what in this design is new. Section 2 summarises where the
 field stands in late 2026. Section 3 is a staged plan for producing
@@ -33,7 +48,8 @@ go into a proposal; the others were confirmed online on 2026-12-02.
 What is the same: a blue- or red-detuned microwave field near the N=0->1
 rotational line as the trapping force. What is different here: the
 magnetic half of the same wave does equal work, the field lives in a 25 um
-slot instead of a 10 cm^3 cavity, and the power is 1 W rather than 610 W.
+slot instead of a 10 cm^3 cavity, and the power is ~50 mW/mm rather than 610 W
+(revised; see status note).
 Nobody has used the magnetic component of a microwave trap for molecules.
 
 ### 1.2 AC Zeeman and microwave-dressed potentials (the magnetic half)
@@ -152,9 +168,10 @@ can own.
   every molecule lab; our trap uses the same hardware class.
 * **Trapping is still optical.** Tweezer arrays and optical lattices hold
   the molecules; the tensor AC Stark shift of the tweezer is a known limit
-  on shielding. A microwave trap with no optical field at the trap bottom,
-  and with a magnetic contribution that can be tuned to cancel the
-  differential shift, addresses exactly that.
+  on shielding. A microwave trap with no optical field at the trap bottom
+  removes that tensor shift, but (correction, see status note) its own
+  linearly polarised dressing does not shield collisions; shielding in this
+  geometry is an open theory problem (`RESEARCH_THRUST.md`, Aim 1).
 * **Superconducting-circuit simulation is mature.** AWS Palace (open
   source, finite element, eigenmode and driven solvers) and the pyPalace
   workflow report resonator frequencies within 0.3 % of cryogenic

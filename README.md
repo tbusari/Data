@@ -59,17 +59,29 @@ ground PC is not yet written.
 
 ## Metamaterial molecule trap (`metatrap/`)
 
-An independent design study, unrelated to the telemetry paper: a slow-wave
-superconducting metasurface slot in which the guided wave's phase velocity
-c/191 makes the electric and magnetic couplings of CaF equal, so a single
-20.7 GHz field forms a combined AC Stark + AC Zeeman trap for the molecules in
-vacuum. `metatrap/DESIGN.md` has the physics, the unit-cell numbers and the
-performance table; `python -m metatrap.design` regenerates
-`metatrap/results/` (figures and `design.json`); `tests/test_metatrap.py`
-covers the dispersion solver, field normalisation and trap metrics.
+Design study for trapping neutral polar molecules (CaF baseline) in a vacuum
+slot between two superconducting capacitive metasurfaces that guide a slow
+TE wave. At the critical index n* = c·d_eff/μ_eff (191 for CaF) the AC Stark
+and AC Zeeman couplings of one microwave tone are equal; at smaller n_eff the
+same balance is set by the detuning ratio, and the balance switches the
+standing-wave lattice on and off.
+
+* `metatrap/RESEARCH_THRUST.md` — formal research thrust (claim, literature
+  findings from a full-text read of ~200 papers, corrected design basis,
+  platform table, three specific aims, risk register, milestones, funding
+  calendar, bibliography); `metatrap/references.bib` — BibTeX.
+* `metatrap/DESIGN.md` — physics and the first worked design, with a revision
+  note giving the corrected baseline (non-resonant Nb/a-Si:H/Nb patch sheet,
+  150 µm slot, 51 mW/mm → 100 µK).
+* `metatrap/PRIOR_ART_AND_ROADMAP.md` — first-pass survey and staged data plan
+  (superseded where it differs from the thrust document).
+* `python -m metatrap.design` regenerates `metatrap/results/` figures and
+  `design.json`; `python -m metatrap.design_space` regenerates the platform
+  comparison `design_space.json`; `tests/test_metatrap.py` has 29 checks.
 
 ```bash
 pip install numpy scipy matplotlib pytest
 python -m pytest -q tests/test_metatrap.py
 python -m metatrap.design
+python -m metatrap.design_space
 ```

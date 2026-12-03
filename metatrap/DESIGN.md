@@ -5,15 +5,39 @@ the electric and magnetic field strengths, as a molecule experiences them,
 similar, and use the resulting pair of forces to trap neutral molecules.
 
 **Result.** A vacuum slot between two superconducting capacitive metasurfaces
-guides a transverse-electric (TE) wave with phase velocity c/191. At the slot
-centre the wave carries c·B = 191·E, which is exactly the ratio at which the
-electric-dipole coupling of CaF's rotational transition equals the
-magnetic-dipole coupling of its electron-spin transition. A 1 W standing wave
-at 20.73 GHz in a 1 mm × 1 mm × 25 µm slot gives a blue-detuned trap 1.3 mK deep
-with equal Stark and Zeeman contributions, and a lattice contrast along the
-guide that the electric–magnetic balance switches on and off.
-All numbers below come from `python -m metatrap.design` and are stored in
-`results/design.json`.
+guides a transverse-electric (TE) wave with phase velocity c/n_eff. At the slot
+centre the wave carries c·B = n_eff·E; at n_eff = 191 that is exactly the ratio
+at which the electric-dipole coupling of CaF's rotational transition equals the
+magnetic-dipole coupling of its electron-spin transition, and at any smaller
+n_eff the same balance is reached by setting the two detunings in the ratio
+Δ_B/Δ_E = (n_eff/n*)². The balance makes the standing-wave lattice along the
+guide switchable. Sections 1, 2 and 4 (physics) stand. Sections 3, 5 and 6
+describe the *first* worked design (resonant thin-film cells, 25 µm slot, 1 W,
+1.28 mK); the revision note below and `RESEARCH_THRUST.md` §4 give the
+corrected baseline that replaces it. Numbers for the first design come from
+`python -m metatrap.design` (`results/design.json`); numbers for the revised
+baseline from `python -m metatrap.design_space` (`results/design_space.json`).
+
+> **Revision note (3 December 2026).** A full-text literature study
+> (`RESEARCH_THRUST.md` §3) showed that the thin-film kinetic-inductance
+> metasurface of §3 cannot be built as specified: its 1.1 Ω/sq reactance is a
+> 10⁻³ residual of two ~650 Ω reactances and needs cell uniformity ten times
+> better than the best reported (0.22 %); thin films at 4 K have Q ≈ 10²–10³,
+> not 10⁵; and the sheet current a 1 mK trap requires (~20 kA/m) exceeds the
+> measured depairing limit of thin NbTiN/NbN by 10× and the Kerr-nonlinearity
+> limit by 10³. The revised baseline is a **non-resonant Nb/a-Si:H/Nb
+> overlapping-patch capacitor sheet** (X_s = 4.1 Ω/sq, Q = 1/tan δ ≈ 10⁵ at any
+> temperature below T_c, no resonance to detune or scatter), a **150 µm slot**
+> (accepts a 60 µm cloud, keeps molecules ≥ 75 µm from the surfaces), n_eff = 48
+> with balance through Δ_B = 12.7 MHz, and **51 mW/mm for a 100 µK trap** at a
+> sheet current of 1.4 kA/m against a 15 kA/m limit for 500 nm Nb; attenuation
+> length 2.7 m, dissipation 0.04 mW. n_eff = n* remains reachable with SrTiO₃
+> patch sheets or bulk-Nb slow-wave structures (mm–cm attenuation lengths,
+> 4–30 mW dissipation). The same study established that the blue-detuned,
+> linearly polarised dressing used here **does not shield** CaF collisions
+> (circular polarisation and Ω ≳ Δ are required for shielding), so trap
+> lifetimes are two-body limited at ~0.2 s for 10¹⁰ cm⁻³; the earlier hint in
+> §6 that the trap might be intrinsically shielded is withdrawn.
 
 ---
 
@@ -78,7 +102,7 @@ u_B/u_E = 2 n_eff² − 1. **The in-plane phase velocity of a slow surface wave 
 the "speed of light" that sets the field ratio, in vacuum, with an exponential
 field profile that provides the confining gradient.**
 
-## 3. The metamaterial: a superconducting capacitive metasurface slot
+## 3. The metamaterial: a superconducting capacitive metasurface slot (first design; see revision note)
 
 ```
          vacuum
@@ -165,7 +189,7 @@ m_S is a good quantum number, E1 transitions conserve it, and the two shifts
 add. The two m_I components of the spin-flip line are ~120 MHz apart, which
 sets the ~200 MHz scale of Δ_B.
 
-## 5. Trap performance (from `results/design.json`)
+## 5. Trap performance of the first design (from `results/design.json`; superseded by the revised baseline in the revision note and `RESEARCH_THRUST.md` §4)
 
 Standing wave, 1 W circulating in the 1 mm × 1 mm guide:
 
@@ -199,11 +223,21 @@ balanced and imbalanced), `fig_power.png` (depth vs power, L_att vs Q),
   the unit cell with periodic boundaries should replace the series-LC model
   before fabrication, and should include inter-strip capacitance and the
   magnetic (loop) response of the meander, both neglected here.
-* **Loss and heat.** 0.15–0.8 W at 4 K is the dominant engineering load.
-  Reducing it needs higher Q (NbTiN at ≤ 1 K reaches > 10⁶), a narrower guide
-  (power scales with width), or operating with Ω ~ Δ where depth per watt is
-  best. Vortex entry under 0.73 T is avoided by keeping B₀ in the film plane
-  and the strips narrow.
+* **Loss and heat.** For the first design 0.15–0.8 W at 4 K would have been the
+  dominant load; the literature shows Q ≥ 10⁵ is not available in thin films
+  at 4 K at all. The revised non-resonant sheet removes the problem (X/R =
+  1/tan δ, 0.04 mW dissipated). Vortex entry under 0.73 T requires the field
+  in the film plane to better than 0.04° (B_c1,⊥ ≤ 6 µT for thin NbTiN).
+* **Sheet current, not power, limits depth.** The trap depth fixes the surface
+  current in the sheets (J_s = 2|E(t/2)|/|Z_s| for a standing wave). Thin-film
+  kinetic inductors are limited to ~1–2 A/m by Kerr nonlinearity and ~1 kA/m
+  by depairing; thick Nb carries ~15 kA/m (3 × 10¹⁰ A/m² × 500 nm); bulk Nb at
+  100 mT surface field carries 80 kA/m. See `feasibility.py` and
+  `design_space.py`.
+* **Collisions.** Linearly polarised, far-detuned dressing does not shield
+  two-body loss (Karman & Hutson 2018/2019). Expect β ≈ 4–5 × 10⁻¹⁰ cm³/s for
+  CaF in N = 0; a shielding scheme for this geometry is a theory task
+  (`RESEARCH_THRUST.md`, Aim 1).
 * **Thermal photons.** At 4 K and 20.7 GHz the mean occupation is 3.6, so
   the resonators, not the molecules, see the thermal field; the molecules'
   N=0→1 line has negligible spontaneous emission.
@@ -225,9 +259,11 @@ balanced and imbalanced), `fig_power.png` (depth vs power, L_att vs Q),
 | File | Content |
 |---|---|
 | `molecules.py` | molecule data, `critical_index`, bias-field helper |
-| `metasurface.py` | `SeriesLCSheet` (cell design, Z_s, Q), `SlotGuide.solve` (complex-κ Newton solver for both parities), `sheet_reactance_for_index` |
+| `metasurface.py` | `SeriesLCSheet` (resonant cell, first design), `CapacitiveSheet` (non-resonant patch sheet, revised baseline), `SlotGuide.solve` (complex-κ Newton solver for both parities), `sheet_reactance_for_index` |
 | `fields.py` | mode profile, standing/travelling fields, closed-form and numerical power normalisation |
 | `potentials.py` | dressed-state Stark and Zeeman shifts, balance ratio |
 | `trap.py` | `TrapDesign`: assembles sheet → mode → fields → potentials → depth, frequencies, power, B₀ |
 | `design.py` | worked design, figures, `results/design.json` |
-| `../tests/test_metatrap.py` | 26 checks: n*, dispersion limits (single sheet, merged sheets, cutoff, inductive), loss formula, field ratio and continuity, power quadrature, dressed-state limits, balanced trap, lattice cancellation |
+| `feasibility.py` | sheet-current, depairing, Kerr and bulk-Nb current limits |
+| `design_space.py` | platform comparison table (thin-film, a-Si:H patch, SrTiO₃ patch, bulk Nb) for CaF, BaF, OH → `results/design_space.json` |
+| `../tests/test_metatrap.py` | 29 checks: n*, dispersion limits (single sheet, merged sheets, cutoff, inductive), loss formula, field ratio and continuity, power quadrature, dressed-state limits, balanced trap, lattice cancellation, non-resonant patch sheet |
