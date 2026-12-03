@@ -18,6 +18,7 @@ security layer the rewrite proposes.
 | `tests/` | pytest suite, including the 1089 official Ascon known-answer vectors |
 | `results/` | Simulation outputs quoted in the revised manuscript (`tools/run_simulations.sh` regenerates them) |
 | `hardware/` | Vendor survey, the encryptor as synthesisable RTL (Amaranth, verified against `pcmsec`, iCE40 numbers), and the carrier board as code (KiCad netlist, stack-up, board skeleton, BOM) |
+| `roman/` | Research preparation for data from the Nancy Grace Roman Space Telescope: mission timeline, archive access (MAST / Roman Research Nexus), the ASDF tooling stack, practice datasets, and a MAST availability checker |
 
 ## Quick start
 

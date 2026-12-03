@@ -1,0 +1,7 @@
+# Light client stack for Roman WFI data (verified 2026-12-03)
+asdf>=6.0
+roman_datamodels>=1.2
+astroquery>=0.4.12
+# The full calibration pipeline is heavy and usually run on the Roman
+# Research Nexus; install locally only if needed:
+# romancal
